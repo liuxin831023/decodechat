@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DecodeChat - Crack the Code of Chinese Communication</title>
+  <meta name="description" content="Decode hidden meanings in Chinese messages and get perfect responses. Built for anyone dating, working, or living with Chinese people.">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;background:#0c0c1d;color:#e4e4e8;min-height:100vh;-webkit-font-smoothing:antialiased}
+    .app{max-width:520px;margin:0 auto;padding:16px 16px 80px}
+
+    /* Header */
+    .header{text-align:center;padding:20px 0 8px}
+    .header h1{font-size:26px;font-weight:800;background:linear-gradient(135deg,#6c63ff,#ff6b9d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.5px}
+    .header p{font-size:13px;color:#777;margin-top:4px}
+
+    /* Usage counter */
+    .usage-bar{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;padding:8px 14px;background:#1a1a30;border-radius:10px;font-size:12px;color:#888}
+    .usage-bar .dots{display:flex;gap:4px}
+    .usage-bar .dot{width:8px;height:8px;border-radius:50%;background:#2a2a45;transition:all .3s}
+    .usage-bar .dot.used{background:#6c63ff}
+    .usage-bar .dot.limit{background:#ff4757}
+    .usage-bar a{color:#6c63ff;text-decoration:none;font-weight:600}
+    .usage-bar a:hover{text-decoration:underline}
+
+    /* Card */
+    .card{background:#1a1a30;border-radius:16px;padding:16px;margin-bottom:12px;border:1px solid #2a2a45}
+
+    /* Section title */
+    .sec-title{font-size:13px;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+    .sec-title .icon{font-size:16px}
+
+    /* Role chips */
+    .role-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .chip{padding:6px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;user-select:none;border:1.5px solid #2a2a45;background:#12122a;color:#999}
+    .chip:hover{border-color:#6c63ff;color:#ccc}
+    .chip.active{border-color:#6c63ff;background:rgba(108,99,255,.15);color:#6c63ff}
+
+    /* Persona / Goal cards */
+    .option-grid{display:flex;flex-direction:column;gap:6px}
+    .opt-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #2a2a45;border-radius:12px;background:#12122a;cursor:pointer;transition:all .15s;user-select:none}
+    .opt-card:hover{border-color:#444}
+    .opt-card .emoji{font-size:20px;flex-shrink:0}
+    .opt-card .opt-info{flex:1}
+    .opt-card .opt-name{font-size:13px;font-weight:600;color:#ccc}
+    .opt-card .opt-sub{font-size:11px;color:#666;margin-top:1px}
+    .opt-card.active-persona{border-color:#6c63ff;background:rgba(108,99,255,.1)}
+    .opt-card.active-persona .opt-name{color:#6c63ff}
+    .opt-card.active-goal{border-color:#ff6b9d;background:rgba(255,107,157,.1)}
+    .opt-card.active-goal .opt-name{color:#ff6b9d}
+
+    /* Input */
+    textarea{width:100%;border:1.5px solid #2a2a45;border-radius:10px;padding:10px 12px;font-size:13px;font-family:inherit;resize:none;outline:none;transition:border .2s;background:#12122a;color:#e4e4e8;line-height:1.5}
+    textarea:focus{border-color:#6c63ff}
+    textarea::placeholder{color:#555}
+    .input-group{margin-bottom:8px}
+    .input-group:last-child{margin-bottom:0}
+    .input-label{font-size:11px;color:#777;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+
+    /* Submit */
+    .submit-btn{width:100%;padding:14px;background:linear-gradient(135deg,#6c63ff,#8b5cf6);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:0.3px}
+    .submit-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(108,99,255,.35)}
+    .submit-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+    .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* Result */
+    .result{margin-top:12px}
+    .result-block{background:#1a1a30;border:1px solid #2a2a45;border-radius:14px;padding:14px 16px;margin-bottom:8px}
+    .result-block.subtext{border-left:3px solid #ffa502}
+    .result-block.english{border-left:3px solid #6c63ff}
+    .result-block.chinese{border-left:3px solid #ff6b9d}
+    .result-block.tip{border-left:3px solid #2ed573}
+    .result-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;display:flex;align-items:center;gap:4px}
+    .result-label.subtext-l{color:#ffa502}
+    .result-label.english-l{color:#6c63ff}
+    .result-label.chinese-l{color:#ff6b9d}
+    .result-label.tip-l{color:#2ed573}
+    .result-text{font-size:14px;color:#e4e4e8;line-height:1.6}
+    .result-text.cn{font-size:18px;font-weight:600;letter-spacing:1px}
+    .pinyin{font-size:12px;color:#888;margin-top:4px;font-style:italic}
+
+    /* Copy buttons */
+    .copy-row{display:flex;gap:8px;margin-top:10px}
+    .copy-btn{flex:1;padding:10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;border:1.5px solid #2a2a45;background:#12122a;color:#aaa;display:flex;align-items:center;justify-content:center;gap:4px}
+    .copy-btn:hover{border-color:#6c63ff;color:#6c63ff}
+    .copy-btn.copied{border-color:#2ed573;color:#2ed573;background:rgba(46,213,115,.1)}
+
+    /* History */
+    .history-toggle{width:100%;padding:12px 16px;background:#1a1a30;border:1px solid #2a2a45;border-radius:12px;font-size:13px;font-weight:600;color:#777;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all .2s;margin-top:12px}
+    .history-toggle:hover{border-color:#444;color:#aaa}
+    .h-arrow{transition:transform .2s;font-size:10px}
+    .h-arrow.open{transform:rotate(180deg)}
+    .history-list{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+    .h-item{background:#1a1a30;border:1px solid #2a2a45;border-radius:12px;padding:12px 14px;position:relative}
+    .h-item .h-label{font-size:10px;color:#666;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+    .h-item .h-text{font-size:12px;color:#999;line-height:1.4;margin-bottom:6px}
+    .h-item .h-reply{font-size:12px;color:#6c63ff;line-height:1.4;background:rgba(108,99,255,.08);border-radius:8px;padding:8px 10px}
+    .h-item .h-delete{position:absolute;top:8px;right:8px;background:none;border:none;font-size:14px;cursor:pointer;color:#444;transition:color .2s}
+    .h-item .h-delete:hover{color:#ff4757}
+    .h-empty{text-align:center;color:#555;font-size:12px;padding:16px 0}
+    .h-clear{width:100%;padding:9px;background:rgba(255,71,87,.08);border:1px solid rgba(255,71,87,.2);border-radius:8px;color:#ff4757;font-size:12px;cursor:pointer;font-weight:500}
+    .h-clear:hover{background:rgba(255,71,87,.15)}
+
+    /* Paywall modal */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px}
+    .modal{background:#1a1a30;border:1px solid #2a2a45;border-radius:20px;padding:28px 24px;max-width:380px;width:100%;text-align:center}
+    .modal h2{font-size:20px;font-weight:800;color:#fff;margin-bottom:8px}
+    .modal p{font-size:13px;color:#888;line-height:1.5;margin-bottom:20px}
+    .modal .price-card{background:#12122a;border:1px solid #2a2a45;border-radius:12px;padding:14px;margin-bottom:12px}
+    .modal .price-card .plan{font-size:14px;font-weight:700;color:#fff}
+    .modal .price-card .price{font-size:24px;font-weight:800;background:linear-gradient(135deg,#6c63ff,#ff6b9d);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .modal .price-card .period{font-size:12px;color:#666}
+    .modal .upgrade-btn{width:100%;padding:14px;background:linear-gradient(135deg,#6c63ff,#8b5cf6);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s}
+    .modal .upgrade-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(108,99,255,.35)}
+    .modal .close-btn{width:100%;padding:10px;background:none;border:none;color:#666;font-size:13px;cursor:pointer;margin-top:8px}
+    .modal .close-btn:hover{color:#aaa}
+
+    /* Toast */
+    .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(30,30,55,.95);color:#e4e4e8;padding:10px 20px;border-radius:30px;font-size:13px;opacity:0;transition:all .3s;pointer-events:none;z-index:999;border:1px solid #2a2a45}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    /* Footer */
+    .footer{text-align:center;padding:24px 0 8px;font-size:11px;color:#444}
+    .footer a{color:#555;text-decoration:none}
+    .footer a:hover{color:#6c63ff}
+
+    /* Responsive */
+    @media(min-width:768px){
+      .app{max-width:480px;padding:20px 20px 80px}
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="app">
+      <!-- Header -->
+      <div class="header">
+        <h1>🔍 DecodeChat</h1>
+        <p>Crack the code of Chinese communication</p>
+      </div>
+
+      <!-- Usage counter -->
+      <div class="usage-bar">
+        <span>Today:</span>
+        <div class="dots">
+          <div v-for="i in 3" :key="i" class="dot" :class="{used: i <= todayUses, limit: todayUses >= 3 && i <= todayUses}"></div>
+        </div>
+        <span v-if="todayUses < 3">{{ 3 - todayUses }} free left</span>
+        <a v-else href="#" @click.prevent="showPaywall=true">Upgrade →</a>
+      </div>
+
+      <!-- Role selection -->
+      <div class="card">
+        <div class="sec-title"><span class="icon">👤</span> Who are you talking to?</div>
+        <div class="role-chips">
+          <div v-for="r in allRoles" :key="r" class="chip" :class="{active: selectedRoles.includes(r)}" @click="toggleRole(r)">{{ r }}</div>
+        </div>
+      </div>
+
+      <!-- Persona selection -->
+      <div class="card">
+        <div class="sec-title"><span class="icon">🎭</span> Your style</div>
+        <div class="option-grid">
+          <div class="opt-card" :class="{'active-persona': persona==='silent'}" @click="persona='silent'">
+            <span class="emoji">🤐</span>
+            <div class="opt-info"><div class="opt-name">Silent</div><div class="opt-sub">Cold shoulder, minimal words</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-persona': persona==='rational'}" @click="persona='rational'">
+            <span class="emoji">🤓</span>
+            <div class="opt-info"><div class="opt-name">Rational</div><div class="opt-sub">Logic first, stay calm</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-persona': persona==='funny'}" @click="persona='funny'">
+            <span class="emoji">😏</span>
+            <div class="opt-info"><div class="opt-name">Funny</div><div class="opt-sub">Joke your way out</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-persona': persona==='gentle'}" @click="persona='gentle'">
+            <span class="emoji">🥺</span>
+            <div class="opt-info"><div class="opt-name">Gentle</div><div class="opt-sub">Soft and vulnerable</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-persona': persona==='firm'}" @click="persona='firm'">
+            <span class="emoji">🔥</span>
+            <div class="opt-info"><div class="opt-name">Firm</div><div class="opt-sub">Stand your ground</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Goal selection -->
+      <div class="card">
+        <div class="sec-title"><span class="icon">🎯</span> Your goal</div>
+        <div class="option-grid">
+          <div class="opt-card" :class="{'active-goal': goal==='reconcile'}" @click="goal='reconcile'">
+            <span class="emoji">💕</span>
+            <div class="opt-info"><div class="opt-name">Reconcile</div><div class="opt-sub">Make peace, fix it fast</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-goal': goal==='deescalate'}" @click="goal='deescalate'">
+            <span class="emoji">😌</span>
+            <div class="opt-info"><div class="opt-name">De-escalate</div><div class="opt-sub">Cool things down, lighten up</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-goal': goal==='standground'}" @click="goal='standground'">
+            <span class="emoji">🧠</span>
+            <div class="opt-info"><div class="opt-name">Stand Ground</div><div class="opt-sub">Address the real problem</div></div>
+          </div>
+          <div class="opt-card" :class="{'active-goal': goal==='vent'}" @click="goal='vent'">
+            <span class="emoji">😤</span>
+            <div class="opt-info"><div class="opt-name">Vent</div><div class="opt-sub">Let it out, don't burn bridges</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="card">
+        <div class="input-group">
+          <div class="input-label">💬 What did they say?</div>
+          <textarea v-model="partnerMsg" rows="3" placeholder='Paste their message here, e.g., "I\'m fine, whatever you want..."'></textarea>
+        </div>
+        <div class="input-group">
+          <div class="input-label">💭 What were you thinking of saying? <span style="color:#555">(optional)</span></div>
+          <textarea v-model="userMsg" rows="2" placeholder="Your raw thoughts before you filter them..."></textarea>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button class="submit-btn" @click="generate" :disabled="loading || !partnerMsg.trim()">
+        <div class="spinner" v-if="loading"></div>
+        <span v-if="!loading">✨ Decode & Reply</span>
+        <span v-else>Decoding...</span>
+      </button>
+
+      <!-- Result -->
+      <div v-if="result" class="result">
+        <div class="result-block subtext" v-if="result.subtext">
+          <div class="result-label subtext-l">🔍 What they really mean</div>
+          <div class="result-text">{{ result.subtext }}</div>
+        </div>
+        <div class="result-block english" v-if="result.english_reply">
+          <div class="result-label english-l">💬 English response</div>
+          <div class="result-text">{{ result.english_reply }}</div>
+        </div>
+        <div class="result-block chinese" v-if="result.chinese_reply">
+          <div class="result-label chinese-l">🇨🇳 Say it in Chinese</div>
+          <div class="result-text cn">{{ result.chinese_reply }}</div>
+          <div class="pinyin" v-if="result.pinyin">🔊 {{ result.pinyin }}</div>
+        </div>
+        <div class="result-block tip" v-if="result.pro_tip">
+          <div class="result-label tip-l">💡 Cultural insight</div>
+          <div class="result-text">{{ result.pro_tip }}</div>
+        </div>
+        <div class="copy-row">
+          <button class="copy-btn" :class="{copied: copiedAll}" @click="copyAll">{{ copiedAll ? '✅ Copied!' : '📋 Copy all' }}</button>
+          <button class="copy-btn" :class="{copied: copiedCn}" @click="copyChinese">{{ copiedCn ? '✅ Copied!' : '🇨🇳 Copy Chinese' }}</button>
+        </div>
+      </div>
+
+      <!-- History -->
+      <button class="history-toggle" @click="showHistory=!showHistory">
+        <span>📜 History ({{ history.length }})</span>
+        <span class="h-arrow" :class="{open:showHistory}">▼</span>
+      </button>
+      <div v-if="showHistory" class="history-list">
+        <div v-if="history.length===0" class="h-empty">No conversations yet</div>
+        <div v-for="(h,i) in history" :key="i" class="h-item">
+          <button class="h-delete" @click="deleteHistory(i)">✕</button>
+          <div class="h-label">They said</div>
+          <div class="h-text">{{ h.partnerMsg }}</div>
+          <div v-if="h.userMsg"><div class="h-label">You thought</div><div class="h-text">{{ h.userMsg }}</div></div>
+          <div class="h-label">Decoded</div>
+          <div class="h-reply">{{ formatHistoryReply(h.response) }}</div>
+        </div>
+        <button v-if="history.length>0" class="h-clear" @click="clearHistory">🗑️ Clear all</button>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        Made with ❤️ for anyone navigating Chinese communication<br>
+        <a href="#">Privacy</a> · <a href="#">Terms</a>
+      </div>
+    </div>
+
+    <!-- Paywall Modal -->
+    <div class="modal-overlay" v-if="showPaywall" @click.self="showPaywall=false">
+      <div class="modal">
+        <h2>🚀 Unlock Unlimited</h2>
+        <p>You've used your 3 free decodes today. Upgrade for unlimited access and never get lost in translation again.</p>
+        <div class="price-card">
+          <div class="plan">Pro Monthly</div>
+          <div class="price">$4.99</div>
+          <div class="period">/month · Cancel anytime</div>
+        </div>
+        <div class="price-card" style="margin-bottom:16px">
+          <div class="plan">Pro Annual</div>
+          <div class="price">$49</div>
+          <div class="period">/year · Save 2 months</div>
+        </div>
+        <button class="upgrade-btn" @click="showPaywall=false; showToast('Payment coming soon!')">Upgrade Now</button>
+        <button class="close-btn" @click="showPaywall=false">Maybe later</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" :class="{show: toastShow}">{{ toastText }}</div>
+  </div>
+
+  <script>
+    var allRoles = ['Girlfriend','Boyfriend','Wife','Husband','Mother','Father','Mother-in-law','Father-in-law','Boss','Colleague','Friend','Roommate','Client'];
+
+    var app = Vue.createApp({
+      data: function() {
+        return {
+          allRoles: allRoles,
+          selectedRoles: [],
+          persona: 'rational',
+          goal: 'reconcile',
+          partnerMsg: '',
+          userMsg: '',
+          result: null,
+          loading: false,
+          copiedAll: false,
+          copiedCn: false,
+          toastShow: false,
+          toastText: '',
+          history: [],
+          showHistory: false,
+          showPaywall: false,
+          todayUses: 0,
+          todayDate: ''
+        };
+      },
+      mounted: function() {
+        // Load usage from localStorage
+        var saved = localStorage.getItem('dc_usage');
+        if (saved) {
+          try {
+            var data = JSON.parse(saved);
+            var today = new Date().toISOString().slice(0, 10);
+            if (data.date === today) {
+              this.todayUses = data.count;
+            }
+            this.todayDate = today;
+          } catch(e) {}
+        }
+        // Load history
+        var hist = localStorage.getItem('dc_history');
+        if (hist) {
+          try { this.history = JSON.parse(hist); } catch(e) {}
+        }
+      },
+      methods: {
+        toggleRole: function(role) {
+          var idx = this.selectedRoles.indexOf(role);
+          if (idx === -1) this.selectedRoles.push(role);
+          else this.selectedRoles.splice(idx, 1);
+        },
+        generate: function() {
+          var self = this;
+          if (!this.partnerMsg.trim()) return;
+
+          // Check usage limit
+          if (this.todayUses >= 3) {
+            this.showPaywall = true;
+            return;
+          }
+
+          this.loading = true;
+          this.result = null;
+
+          fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              persona: this.persona,
+              goal: this.goal,
+              partnerMsg: this.partnerMsg,
+              userMsg: this.userMsg,
+              partnerRoles: this.selectedRoles,
+              history: this.history.slice(-5) // last 5 for context
+            })
+          })
+          .then(function(res) {
+            if (!res.ok) return res.json().then(function(e) { throw new Error(e.detail || 'Server error'); });
+            return res.json();
+          })
+          .then(function(data) {
+            var reply = data.reply || {};
+            if (typeof reply === 'string') {
+              reply = { english_reply: reply, subtext: '', chinese_reply: '', pinyin: '', pro_tip: '' };
+            }
+            self.result = reply;
+
+            // Increment usage
+            self.todayUses++;
+            var today = new Date().toISOString().slice(0, 10);
+            self.todayDate = today;
+            localStorage.setItem('dc_usage', JSON.stringify({ date: today, count: self.todayUses }));
+
+            // Save to history
+            self.history.push({
+              partnerMsg: self.partnerMsg,
+              userMsg: self.userMsg,
+              response: reply,
+              persona: self.persona,
+              goal: self.goal,
+              roles: self.selectedRoles.slice(),
+              time: new Date().toISOString()
+            });
+            localStorage.setItem('dc_history', JSON.stringify(self.history));
+          })
+          .catch(function(err) {
+            self.result = { english_reply: 'Error: ' + err.message, subtext: '', chinese_reply: '', pinyin: '', pro_tip: '' };
+          })
+          .finally(function() {
+            self.loading = false;
+          });
+        },
+        copyAll: function() {
+          if (!this.result) return;
+          var text = '';
+          if (this.result.subtext) text += '🔍 What they mean: ' + this.result.subtext + '\n\n';
+          if (this.result.english_reply) text += '💬 English: ' + this.result.english_reply + '\n\n';
+          if (this.result.chinese_reply) text += '🇨🇳 Chinese: ' + this.result.chinese_reply + '\n';
+          if (this.result.pinyin) text += '🔊 ' + this.result.pinyin + '\n\n';
+          if (this.result.pro_tip) text += '💡 Tip: ' + this.result.pro_tip;
+          this.doCopy(text);
+          this.copiedAll = true;
+          var self = this;
+          setTimeout(function() { self.copiedAll = false; }, 2000);
+        },
+        copyChinese: function() {
+          if (!this.result || !this.result.chinese_reply) return;
+          this.doCopy(this.result.chinese_reply);
+          this.copiedCn = true;
+          var self = this;
+          setTimeout(function() { self.copiedCn = false; }, 2000);
+        },
+        doCopy: function(text) {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.cssText = 'position:fixed;left:-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          this.showToast('Copied!');
+        },
+        formatHistoryReply: function(resp) {
+          if (!resp) return '';
+          if (typeof resp === 'string') return resp;
+          var parts = [];
+          if (resp.english_reply) parts.push(resp.english_reply);
+          if (resp.chinese_reply) parts.push(resp.chinese_reply);
+          return parts.join(' | ');
+        },
+        deleteHistory: function(i) {
+          this.history.splice(i, 1);
+          localStorage.setItem('dc_history', JSON.stringify(this.history));
+          this.showToast('Deleted');
+        },
+        clearHistory: function() {
+          this.history = [];
+          localStorage.setItem('dc_history', JSON.stringify(this.history));
+          this.showToast('Cleared');
+        },
+        showToast: function(text) {
+          this.toastText = text;
+          this.toastShow = true;
+          var self = this;
+          setTimeout(function() { self.toastShow = false; }, 2000);
+        }
+      }
+    });
+    app.mount('#app');
+  </script>
+</body>
+</html>
